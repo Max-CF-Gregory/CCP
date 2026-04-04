@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clawdgotchi</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Press Start 2P', monospace;
+    overflow: hidden;
+  }
+
+  /* Stars background */
+  .stars {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    background: #fff;
+    border-radius: 50%;
+    animation: twinkle 2s infinite alternate;
+  }
+  @keyframes twinkle { 0% { opacity: 0.2; } 100% { opacity: 1; } }
+
+  .device {
+    position: relative;
+    z-index: 1;
+    width: 380px;
+    height: 620px;
+    /* Egg shape */
+    background: linear-gradient(145deg, #e8a87c, #d4845a);
+    border-radius: 50% 50% 45% 45% / 55% 55% 40% 40%;
+    box-shadow:
+      0 0 0 4px #b86e4a,
+      0 0 0 8px #a05a38,
+      0 8px 30px rgba(0,0,0,0.5),
+      inset 0 -10px 30px rgba(0,0,0,0.15),
+      inset 0 10px 30px rgba(255,255,255,0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 30px;
+  }
+
+  .device-label {
+    color: #fff;
+    font-size: 10px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    margin-bottom: 8px;
+    letter-spacing: 3px;
+  }
+
+  .device-sublabel {
+    color: rgba(255,255,255,0.7);
+    font-size: 6px;
+    margin-bottom: 15px;
+    letter-spacing: 2px;
+  }
+
+  .screen-bezel {
+    width: 280px;
+    height: 260px;
+    background: #3a3a3a;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow:
+      inset 0 2px 8px rgba(0,0,0,0.6),
+      0 2px 4px rgba(255,255,255,0.1);
+  }
+
+  .screen {
+    width: 100%;
+    height: 100%;
+    background: #9bbc0f;
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    image-rendering: pixelated;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+  }
+
+  .screen.night {
+    background: #2d3a0f;
+  }
+
+  .screen canvas {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  /* Menu icons row */
+  .menu-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 24px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 5;
+  }
+
+  .menu-icon {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+    image-rendering: pixelated;
+  }
+  .menu-icon:hover, .menu-icon.active { opacity: 1; }
+
+  /* Buttons */
+  .buttons {
+    display: flex;
+    gap: 30px;
+    margin-top: 30px;
+  }
+
+  .btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    transition: transform 0.1s, box-shadow 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn:active {
+    transform: scale(0.92);
+  }
+
+  .btn-a {
+    background: linear-gradient(145deg, #c0392b, #96281b);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.2);
+  }
+  .btn-b {
+    background: linear-gradient(145deg, #f39c12, #d68910);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.2);
+  }
+  .btn-c {
+    background: linear-gradient(145deg, #27ae60, #1e8449);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.2);
+  }
+
+  .btn-labels {
+    display: flex;
+    gap: 30px;
+    margin-top: 6px;
+  }
+  .btn-label {
+    width: 52px;
+    text-align: center;
+    color: rgba(255,255,255,0.6);
+    font-size: 5px;
+    letter-spacing: 1px;
+  }
+
+  /* Chain / keyring */
+  .chain {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 30px;
+    height: 30px;
+    border: 4px solid #a05a38;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  /* Notification dot */
+  .notif {
+    position: absolute;
+    top: 8px;
+    right: 30px;
+    width: 10px;
+    height: 10px;
+    background: #e74c3c;
+    border-radius: 50%;
+    display: none;
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+  }
+
+  /* Death / game over overlay */
+  .overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    border-radius: 8px;
+  }
+  .overlay.show { display: flex; }
+  .overlay-text {
+    color: #9bbc0f;
+    font-size: 8px;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  /* Crack effect on egg */
+  .crack {
+    position: absolute;
+    top: 60px;
+    left: 40px;
+    font-size: 40px;
+    color: rgba(0,0,0,0.1);
+    transform: rotate(-20deg);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="device">
+  <div class="chain"></div>
+  <div class="device-label">CLAWDGOTCHI</div>
+  <div class="device-sublabel">VIRTUAL PET</div>
+  <div class="screen-bezel">
+    <div class="screen" id="screen">
+      <canvas id="canvas" width="128" height="112"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="overlay-text" id="overlayText"></div>
+      </div>
+    </div>
+  </div>
+  <div class="notif" id="notif"></div>
+  <div class="buttons">
+    <button class="btn btn-a" id="btnA">A</button>
+    <button class="btn btn-b" id="btnB">B</button>
+    <button class="btn btn-c" id="btnC">C</button>
+  </div>
+  <div class="btn-labels">
+    <div class="btn-label">SELECT</div>
+    <div class="btn-label">CONFIRM</div>
+    <div class="btn-label">CANCEL</div>
+  </div>
+</div>
+
+<script>
+// ─── Canvas setup ───
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const W = 128, H = 112;
+ctx.imageSmoothingEnabled = false;
+
+// ─── Color palette (GB-ish) ───
+const COL = {
+  bg:     '#9bbc0f',
+  bgDark: '#2d3a0f',
+  light:  '#8bac0f',
+  mid:    '#306230',
+  dark:   '#0f380f',
+  clawd:  '#0f380f',
+};
+
+// ─── Pet state ───
+let pet = loadPet() || {
+  name: 'Clawd',
+  hunger: 80,    // 0=starving 100=full
+  happiness: 80,
+  energy: 80,
+  hygiene: 80,
+  discipline: 50,
+  age: 0,        // in minutes
+  weight: 5,
+  alive: true,
+  sleeping: false,
+  sick: false,
+  lightOn: true,
+  poopCount: 0,
+  lastTick: Date.now(),
+  born: Date.now(),
+  evolutionStage: 0, // 0=egg,1=baby,2=teen,3=adult
+  hatched: false,
+  hatchTimer: 0,
+};
+
+// ─── UI state ───
+let menuIndex = 0;
+let currentView = 'main'; // main, menu, stats, feed, game, discipline
+let animFrame = 0;
+let animTick = 0;
+let floatingText = null;
+let floatingTextTimer = 0;
+let gameState = null;
+let poops = [];
+let zzz = [];
+let isNight = false;
+
+const MENU_ITEMS = [
+  { name: 'FEED',   icon: 'feed' },
+  { name: 'LIGHT',  icon: 'light' },
+  { name: 'PLAY',   icon: 'play' },
+  { name: 'CLEAN',  icon: 'clean' },
+  { name: 'STATS',  icon: 'stats' },
+  { name: 'SCOLD',  icon: 'discipline' },
+  { name: 'HEAL',   icon: 'heal' },
+];
+
+// ─── Clawd sprite data (pixel art) ───
+// 16x14 grid, each cell = 1 pixel at base resolution
+// 0=transparent, 1=body(salmon), 2=eye(black), 3=body-dark
+const CLAWD_BODY = [
+  [0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],
+  [1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+];
+
+// Happy frame (mouth open / bounce)
+const CLAWD_HAPPY = [
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],
+  [1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,3,3,3,3,3,3,1,1,1,1,1],
+  [1,1,1,1,1,1,3,3,3,3,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,0,0,0,1,1,0,0,1,1,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+];
+
+// Sad frame
+const CLAWD_SAD = [
+  [0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],
+  [1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,3,3,3,3,1,1,1,1,1,1],
+  [1,1,1,1,1,3,1,1,1,1,3,1,1,1,1,1],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+];
+
+// Sleeping frame (closed eyes)
+const CLAWD_SLEEP = [
+  [0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,3,3,3,1,1,1,3,3,3,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+];
+
+// Eating frame
+const CLAWD_EAT = [
+  [0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],
+  [1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,3,3,3,3,3,3,1,1,1,1,1],
+  [1,1,1,1,1,3,2,3,3,2,3,1,1,1,1,1],
+  [1,1,1,1,1,3,3,3,3,3,3,1,1,1,1,1],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+];
+
+// Sick frame (X eyes)
+const CLAWD_SICK = [
+  [0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,2,1,2,1,1,1,2,1,2,1,1,1,1],
+  [1,1,1,1,2,1,1,1,1,1,2,1,1,1,1,1],
+  [1,1,1,2,1,2,1,1,1,2,1,2,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,3,3,3,3,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+];
+
+// Egg sprite
+const EGG = [
+  [0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,1,1,1,1,0,0,0,0],
+  [0,0,0,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,1,1,1,1,1,1,1,1,1,0],
+  [0,0,1,1,1,1,1,1,1,1,0,0],
+  [0,0,0,1,1,1,1,1,1,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0],
+];
+
+const EGG_CRACK = [
+  [0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,1,1,1,1,0,0,0,0],
+  [0,0,0,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,3,1,1,1,1,1,0],
+  [0,1,1,1,3,1,3,1,1,1,1,0],
+  [0,1,1,3,1,1,1,3,1,1,1,0],
+  [0,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,1,1,1,1,1,1,1,1,1,0],
+  [0,0,1,1,1,1,1,1,1,1,0,0],
+  [0,0,0,1,1,1,1,1,1,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0],
+];
+
+// Food sprite (little cake)
+const FOOD = [
+  [0,0,0,3,0,0],
+  [0,0,3,3,3,0],
+  [0,3,2,2,2,3],
+  [0,3,3,3,3,3],
+  [0,3,2,3,2,3],
+  [0,3,3,3,3,3],
+];
+
+// Poop sprite
+const POOP = [
+  [0,0,3,3,0,0],
+  [0,3,3,3,3,0],
+  [3,3,3,3,3,3],
+  [3,3,3,3,3,3],
+  [0,3,3,3,3,0],
+];
+
+// Skull sprite (for death)
+const SKULL = [
+  [0,0,3,3,3,3,3,0,0],
+  [0,3,3,3,3,3,3,3,0],
+  [3,3,2,3,3,3,2,3,3],
+  [3,3,3,3,3,3,3,3,3],
+  [3,3,3,3,2,3,3,3,3],
+  [0,3,2,3,3,3,2,3,0],
+  [0,0,3,2,2,2,3,0,0],
+  [0,0,0,3,3,3,0,0,0],
+];
+
+// Heart
+const HEART = [
+  [0,1,1,0,1,1,0],
+  [1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1],
+  [0,1,1,1,1,1,0],
+  [0,0,1,1,1,0,0],
+  [0,0,0,1,0,0,0],
+];
+
+// ─── Draw helpers ───
+function drawSprite(sprite, x, y, scale, colors) {
+  for (let r = 0; r < sprite.length; r++) {
+    for (let c = 0; c < sprite[r].length; c++) {
+      const v = sprite[r][c];
+      if (v === 0) continue;
+      ctx.fillStyle = colors[v] || COL.dark;
+      ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
+    }
+  }
+}
+
+function drawText(text, x, y, color) {
+  ctx.fillStyle = color || COL.dark;
+  // Simple 3x5 pixel font
+  const chars = {
+    'A':[[1,1,1],[1,0,1],[1,1,1],[1,0,1],[1,0,1]],
+    'B':[[1,1,0],[1,0,1],[1,1,0],[1,0,1],[1,1,0]],
+    'C':[[1,1,1],[1,0,0],[1,0,0],[1,0,0],[1,1,1]],
+    'D':[[1,1,0],[1,0,1],[1,0,1],[1,0,1],[1,1,0]],
+    'E':[[1,1,1],[1,0,0],[1,1,0],[1,0,0],[1,1,1]],
+    'F':[[1,1,1],[1,0,0],[1,1,0],[1,0,0],[1,0,0]],
+    'G':[[1,1,1],[1,0,0],[1,0,1],[1,0,1],[1,1,1]],
+    'H':[[1,0,1],[1,0,1],[1,1,1],[1,0,1],[1,0,1]],
+    'I':[[1,1,1],[0,1,0],[0,1,0],[0,1,0],[1,1,1]],
+    'J':[[0,0,1],[0,0,1],[0,0,1],[1,0,1],[1,1,1]],
+    'K':[[1,0,1],[1,0,1],[1,1,0],[1,0,1],[1,0,1]],
+    'L':[[1,0,0],[1,0,0],[1,0,0],[1,0,0],[1,1,1]],
+    'M':[[1,0,1],[1,1,1],[1,1,1],[1,0,1],[1,0,1]],
+    'N':[[1,0,1],[1,1,1],[1,1,1],[1,1,1],[1,0,1]],
+    'O':[[1,1,1],[1,0,1],[1,0,1],[1,0,1],[1,1,1]],
+    'P':[[1,1,1],[1,0,1],[1,1,1],[1,0,0],[1,0,0]],
+    'Q':[[1,1,1],[1,0,1],[1,0,1],[1,1,1],[0,0,1]],
+    'R':[[1,1,0],[1,0,1],[1,1,0],[1,0,1],[1,0,1]],
+    'S':[[1,1,1],[1,0,0],[1,1,1],[0,0,1],[1,1,1]],
+    'T':[[1,1,1],[0,1,0],[0,1,0],[0,1,0],[0,1,0]],
+    'U':[[1,0,1],[1,0,1],[1,0,1],[1,0,1],[1,1,1]],
+    'V':[[1,0,1],[1,0,1],[1,0,1],[1,0,1],[0,1,0]],
+    'W':[[1,0,1],[1,0,1],[1,1,1],[1,1,1],[1,0,1]],
+    'X':[[1,0,1],[1,0,1],[0,1,0],[1,0,1],[1,0,1]],
+    'Y':[[1,0,1],[1,0,1],[0,1,0],[0,1,0],[0,1,0]],
+    'Z':[[1,1,1],[0,0,1],[0,1,0],[1,0,0],[1,1,1]],
+    '0':[[1,1,1],[1,0,1],[1,0,1],[1,0,1],[1,1,1]],
+    '1':[[0,1,0],[1,1,0],[0,1,0],[0,1,0],[1,1,1]],
+    '2':[[1,1,1],[0,0,1],[1,1,1],[1,0,0],[1,1,1]],
+    '3':[[1,1,1],[0,0,1],[1,1,1],[0,0,1],[1,1,1]],
+    '4':[[1,0,1],[1,0,1],[1,1,1],[0,0,1],[0,0,1]],
+    '5':[[1,1,1],[1,0,0],[1,1,1],[0,0,1],[1,1,1]],
+    '6':[[1,1,1],[1,0,0],[1,1,1],[1,0,1],[1,1,1]],
+    '7':[[1,1,1],[0,0,1],[0,0,1],[0,0,1],[0,0,1]],
+    '8':[[1,1,1],[1,0,1],[1,1,1],[1,0,1],[1,1,1]],
+    '9':[[1,1,1],[1,0,1],[1,1,1],[0,0,1],[1,1,1]],
+    ':':[[0],[1],[0],[1],[0]],
+    '!':[[1],[1],[1],[0],[1]],
+    '/':[[0,0,1],[0,0,1],[0,1,0],[1,0,0],[1,0,0]],
+    ' ':[[0,0],[0,0],[0,0],[0,0],[0,0]],
+    '-':[[0,0,0],[0,0,0],[1,1,1],[0,0,0],[0,0,0]],
+    '+':[[0,0,0],[0,1,0],[1,1,1],[0,1,0],[0,0,0]],
+    '.':[[0],[0],[0],[0],[1]],
+    '?':[[1,1,1],[0,0,1],[0,1,1],[0,0,0],[0,1,0]],
+    '%':[[1,0,1],[0,0,1],[0,1,0],[1,0,0],[1,0,1]],
+    '<':[[0,0,1],[0,1,0],[1,0,0],[0,1,0],[0,0,1]],
+    '>':[[1,0,0],[0,1,0],[0,0,1],[0,1,0],[1,0,0]],
+  };
+
+  let cx = x;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i].toUpperCase();
+    const glyph = chars[ch];
+    if (!glyph) { cx += 4; continue; }
+    for (let r = 0; r < glyph.length; r++) {
+      for (let c = 0; c < glyph[r].length; c++) {
+        if (glyph[r][c]) ctx.fillRect(cx + c, y + r, 1, 1);
+      }
+    }
+    cx += (glyph[0].length + 1);
+  }
+}
+
+function drawBar(x, y, w, h, value, label) {
+  drawText(label, x, y - 7, COL.dark);
+  ctx.fillStyle = COL.dark;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = COL.light;
+  ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  const fill = Math.max(0, Math.min(1, value / 100));
+  ctx.fillStyle = COL.mid;
+  ctx.fillRect(x + 1, y + 1, Math.floor((w - 2) * fill), h - 2);
+}
+
+// ─── Clawd draw with animation ───
+function getClawdSprite() {
+  if (!pet.alive) return SKULL;
+  if (pet.sick) return CLAWD_SICK;
+  if (pet.sleeping) return CLAWD_SLEEP;
+  if (currentView === 'feed') return CLAWD_EAT;
+  if (pet.happiness < 30) return CLAWD_SAD;
+  if (animFrame % 2 === 0) return CLAWD_BODY;
+  return CLAWD_HAPPY;
+}
+
+function getClawdColors() {
+  return {
+    1: isNight ? '#8a5a3a' : '#d4845a', // body
+    2: COL.dark,                         // eyes
+    3: isNight ? '#5a3a2a' : '#a05a38',  // dark accents
+  };
+}
+
+// ─── Actions ───
+let actionAnim = null;
+let actionAnimTimer = 0;
+
+function feedPet() {
+  if (!pet.alive || pet.sleeping) return;
+  if (pet.hunger >= 100) { showFloating('FULL!'); return; }
+  pet.hunger = Math.min(100, pet.hunger + 20);
+  pet.weight += 1;
+  actionAnim = 'eat';
+  actionAnimTimer = 60;
+  showFloating('+FOOD');
+  savePet();
+}
+
+function playWithPet() {
+  if (!pet.alive || pet.sleeping) return;
+  if (pet.energy < 10) { showFloating('TIRED!'); return; }
+  currentView = 'game';
+  gameState = {
+    playerX: 64,
+    targetX: Math.floor(Math.random() * 100) + 14,
+    targetY: 30 + Math.floor(Math.random() * 40),
+    score: 0,
+    timeLeft: 300,
+    targets: [],
+    px: 64,
+  };
+  for (let i = 0; i < 3; i++) {
+    gameState.targets.push({
+      x: 20 + Math.floor(Math.random() * 88),
+      y: 20 + Math.floor(Math.random() * 50),
+      alive: true,
+    });
+  }
+}
+
+function cleanPet() {
+  if (!pet.alive) return;
+  if (pet.poopCount === 0 && pet.hygiene >= 90) { showFloating('CLEAN!'); return; }
+  pet.hygiene = Math.min(100, pet.hygiene + 30);
+  pet.poopCount = 0;
+  poops = [];
+  showFloating('SPARKLE!');
+  savePet();
+}
+
+function toggleLight() {
+  if (!pet.alive) return;
+  pet.lightOn = !pet.lightOn;
+  if (!pet.lightOn && !pet.sleeping) {
+    pet.sleeping = true;
+    showFloating('NIGHTY!');
+  } else if (pet.lightOn && pet.sleeping) {
+    pet.sleeping = false;
+    showFloating('MORNING!');
+  }
+  savePet();
+}
+
+function disciplinePet() {
+  if (!pet.alive || pet.sleeping) return;
+  pet.discipline = Math.min(100, pet.discipline + 15);
+  pet.happiness = Math.max(0, pet.happiness - 5);
+  showFloating('SCOLD!');
+  savePet();
+}
+
+function healPet() {
+  if (!pet.alive) return;
+  if (!pet.sick) { showFloating('HEALTHY!'); return; }
+  pet.sick = false;
+  showFloating('CURED!');
+  savePet();
+}
+
+function showFloating(text) {
+  floatingText = text;
+  floatingTextTimer = 45;
+}
+
+// ─── Game (catch the hearts) ───
+function updateGame() {
+  if (!gameState) return;
+  gameState.timeLeft--;
+  if (gameState.timeLeft <= 0 || gameState.targets.every(t => !t.alive)) {
+    // End game
+    const bonus = gameState.score * 5;
+    pet.happiness = Math.min(100, pet.happiness + bonus);
+    pet.energy = Math.max(0, pet.energy - 15);
+    pet.weight = Math.max(1, pet.weight - 1);
+    showFloating('+' + bonus + ' JOY');
+    currentView = 'main';
+    gameState = null;
+    savePet();
+    return;
+  }
+}
+
+function drawGame() {
+  ctx.fillStyle = isNight ? COL.bgDark : COL.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawText('CATCH HEARTS!', 20, 4, COL.dark);
+  drawText('TIME:' + Math.ceil(gameState.timeLeft / 30), 4, 100, COL.dark);
+  drawText('HIT:' + gameState.score, 80, 100, COL.dark);
+
+  // Draw player (small clawd)
+  drawSprite(CLAWD_BODY, gameState.px - 8, 78, 1, getClawdColors());
+
+  // Draw targets
+  for (const t of gameState.targets) {
+    if (!t.alive) continue;
+    drawSprite(HEART, t.x - 3, t.y - 3, 1, { 1: COL.mid });
+  }
+
+  // Cursor
+  ctx.fillStyle = COL.dark;
+  ctx.fillRect(gameState.px - 1, 76, 2, 2);
+}
+
+// ─── Tick / simulation ───
+function tick() {
+  if (!pet.alive || !pet.hatched) return;
+
+  const now = Date.now();
+  const elapsed = (now - pet.lastTick) / 1000; // seconds
+  pet.lastTick = now;
+
+  // Stats decay (per second, scaled)
+  const rate = elapsed / 30; // every 30 seconds = 1 unit decay
+  if (!pet.sleeping) {
+    pet.hunger = Math.max(0, pet.hunger - 0.5 * rate);
+    pet.happiness = Math.max(0, pet.happiness - 0.3 * rate);
+    pet.energy = Math.max(0, pet.energy - 0.4 * rate);
+    pet.hygiene = Math.max(0, pet.hygiene - 0.2 * rate);
+  } else {
+    // Sleeping restores energy
+    pet.energy = Math.min(100, pet.energy + 1.0 * rate);
+    pet.hygiene = Math.max(0, pet.hygiene - 0.1 * rate);
+  }
+
+  // Age (in minutes)
+  pet.age = Math.floor((now - pet.born) / 60000);
+
+  // Evolution
+  if (pet.age >= 1 && pet.evolutionStage < 1) { pet.evolutionStage = 1; showFloating('BABY!'); }
+  if (pet.age >= 10 && pet.evolutionStage < 2) { pet.evolutionStage = 2; showFloating('TEEN!'); }
+  if (pet.age >= 30 && pet.evolutionStage < 3) { pet.evolutionStage = 3; showFloating('ADULT!'); }
+
+  // Pooping
+  if (Math.random() < 0.001 * elapsed && !pet.sleeping) {
+    pet.poopCount++;
+    poops.push({
+      x: 80 + Math.floor(Math.random() * 30),
+      y: 75 + Math.floor(Math.random() * 15),
+    });
+    pet.hygiene = Math.max(0, pet.hygiene - 10);
+  }
+
+  // Sickness
+  if (!pet.sick && (pet.hygiene < 20 || pet.hunger < 10)) {
+    if (Math.random() < 0.005 * elapsed) {
+      pet.sick = true;
+      showFloating('SICK!');
+    }
+  }
+
+  // Death check
+  if (pet.hunger <= 0 && pet.happiness <= 0 && pet.energy <= 0) {
+    pet.alive = false;
+    showFloating('OH NO...');
+  }
+
+  // Notification
+  const notif = document.getElementById('notif');
+  if (pet.hunger < 20 || pet.happiness < 20 || pet.energy < 20 || pet.sick) {
+    notif.style.display = 'block';
+  } else {
+    notif.style.display = 'none';
+  }
+
+  savePet();
+}
+
+// ─── Main draw ───
+function draw() {
+  isNight = !pet.lightOn;
+  ctx.fillStyle = isNight ? COL.bgDark : COL.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const screen = document.getElementById('screen');
+  screen.classList.toggle('night', isNight);
+
+  if (!pet.hatched) {
+    drawEggScene();
+    return;
+  }
+
+  if (currentView === 'game' && gameState) {
+    drawGame();
+    return;
+  }
+
+  if (currentView === 'stats') {
+    drawStats();
+    return;
+  }
+
+  if (currentView === 'menu') {
+    drawMenu();
+    return;
+  }
+
+  // Main view
+  drawMainView();
+}
+
+function drawEggScene() {
+  const eggSprite = pet.hatchTimer > 30 ? EGG_CRACK : EGG;
+  const bobY = Math.sin(animTick * 0.1) * 2;
+  const shake = pet.hatchTimer > 20 ? (Math.random() * 4 - 2) : 0;
+  drawSprite(eggSprite, 40 + shake, 30 + bobY, 4, {
+    1: isNight ? '#8a5a3a' : '#d4845a',
+    3: COL.dark,
+  });
+  drawText('PRESS B TO', 28, 90, COL.dark);
+  drawText('HATCH!', 42, 98, COL.dark);
+}
+
+function drawMainView() {
+  // Menu icons at top
+  const icons = ['F','L','P','C','S','D','H'];
+  for (let i = 0; i < icons.length; i++) {
+    const ix = 4 + i * 18;
+    if (i === menuIndex) {
+      ctx.fillStyle = COL.dark;
+      ctx.fillRect(ix - 1, 1, 14, 9);
+      drawText(icons[i], ix + 1, 2, isNight ? COL.bgDark : COL.bg);
+    } else {
+      drawText(icons[i], ix + 1, 2, COL.mid);
+    }
+  }
+  // Divider
+  ctx.fillStyle = COL.mid;
+  ctx.fillRect(0, 11, W, 1);
+
+  if (!pet.alive) {
+    // Death screen
+    drawSprite(SKULL, 44, 30, 5, { 2: isNight ? COL.bgDark : COL.bg, 3: COL.dark });
+    drawText('GAME OVER', 32, 80, COL.dark);
+    drawText('B TO RESTART', 22, 90, COL.dark);
+    return;
+  }
+
+  // Clawd sprite
+  const sprite = getClawdSprite();
+  const scale = 3;
+  const sw = sprite[0].length * scale;
+  const sh = sprite.length * scale;
+  const cx = (W - sw) / 2;
+  const bobY = pet.sleeping ? 0 : Math.sin(animTick * 0.08) * 3;
+  const walkX = pet.sleeping ? 0 : Math.sin(animTick * 0.03) * 8;
+  drawSprite(sprite, cx + walkX, 20 + bobY, scale, getClawdColors());
+
+  // Action animation (eating)
+  if (actionAnim === 'eat' && actionAnimTimer > 0) {
+    const foodX = cx + walkX + sw / 2 - 9;
+    const foodY = 20 + bobY + sh - 10;
+    drawSprite(FOOD, foodX, foodY, 3, { 2: '#8a5a3a', 3: COL.dark });
+    actionAnimTimer--;
+    if (actionAnimTimer <= 0) actionAnim = null;
+  }
+
+  // Sleeping ZZZ
+  if (pet.sleeping) {
+    const zPhase = (animTick % 90);
+    for (let i = 0; i < 3; i++) {
+      const t = (zPhase + i * 30) % 90;
+      const zy = 25 - t * 0.3;
+      const zx = cx + sw + 5 + i * 4;
+      const alpha = 1 - t / 90;
+      if (alpha > 0) {
+        drawText('Z', zx, zy, COL.mid);
+      }
+    }
+  }
+
+  // Poops
+  for (const p of poops) {
+    drawSprite(POOP, p.x, p.y, 2, { 3: COL.mid });
+  }
+
+  // Sick indicator
+  if (pet.sick) {
+    drawText('!SICK!', 2, 100, COL.dark);
+    // Skull icon
+    drawSprite(SKULL, 100, 95, 1, { 2: isNight ? COL.bgDark : COL.bg, 3: COL.dark });
+  }
+
+  // Mini stat bars at bottom
+  const barY = 95;
+  const barW = 28;
+  const barH = 3;
+  const stats = [
+    { v: pet.hunger, c: COL.dark },
+    { v: pet.happiness, c: COL.dark },
+    { v: pet.energy, c: COL.dark },
+    { v: pet.hygiene, c: COL.dark },
+  ];
+  const labels = ['H','J','E','C'];
+  for (let i = 0; i < 4; i++) {
+    const bx = 4 + i * 32;
+    drawText(labels[i], bx, barY - 6, COL.mid);
+    ctx.fillStyle = COL.dark;
+    ctx.fillRect(bx, barY, barW, barH);
+    ctx.fillStyle = isNight ? COL.bgDark : COL.bg;
+    ctx.fillRect(bx + 1, barY + 1, barW - 2, barH - 2);
+    const fill = Math.max(0, Math.min(1, stats[i].v / 100));
+    ctx.fillStyle = fill < 0.25 ? COL.dark : COL.mid;
+    ctx.fillRect(bx + 1, barY + 1, Math.floor((barW - 2) * fill), barH - 2);
+  }
+
+  // Age display
+  drawText('AGE:' + pet.age + 'M', 80, 105, COL.mid);
+
+  // Floating text
+  if (floatingText && floatingTextTimer > 0) {
+    const fy = 60 - (45 - floatingTextTimer) * 0.5;
+    drawText(floatingText, 40, fy, COL.dark);
+    floatingTextTimer--;
+    if (floatingTextTimer <= 0) floatingText = null;
+  }
+
+  // Evolution stage
+  const stages = ['EGG','BABY','TEEN','ADULT'];
+  drawText(stages[pet.evolutionStage], 2, 105, COL.mid);
+}
+
+function drawStats() {
+  ctx.fillStyle = isNight ? COL.bgDark : COL.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawText('-- STATS --', 26, 4, COL.dark);
+
+  const y0 = 16;
+  const gap = 14;
+  drawBar(10, y0 + 7, 108, 5, pet.hunger, 'HUNGER');
+  drawBar(10, y0 + gap + 7, 108, 5, pet.happiness, 'HAPPY');
+  drawBar(10, y0 + gap*2 + 7, 108, 5, pet.energy, 'ENERGY');
+  drawBar(10, y0 + gap*3 + 7, 108, 5, pet.hygiene, 'HYGIENE');
+  drawBar(10, y0 + gap*4 + 7, 108, 5, pet.discipline, 'DISCPLN');
+
+  drawText('AGE: ' + pet.age + ' MIN', 10, y0 + gap*5 + 10, COL.dark);
+  drawText('WEIGHT: ' + pet.weight + ' LB', 10, y0 + gap*5 + 18, COL.dark);
+
+  const stages = ['EGG','BABY','TEEN','ADULT'];
+  drawText('STAGE: ' + stages[pet.evolutionStage], 10, y0 + gap*5 + 26, COL.dark);
+
+  drawText('C TO RETURN', 24, 104, COL.mid);
+}
+
+function drawMenu() {
+  ctx.fillStyle = isNight ? COL.bgDark : COL.bg;
+  ctx.fillRect(0, 0, W, H);
+  drawText('-- MENU --', 30, 4, COL.dark);
+  for (let i = 0; i < MENU_ITEMS.length; i++) {
+    const y = 18 + i * 12;
+    if (i === menuIndex) {
+      ctx.fillStyle = COL.dark;
+      ctx.fillRect(8, y - 1, 112, 10);
+      drawText('> ' + MENU_ITEMS[i].name, 10, y, isNight ? COL.bgDark : COL.bg);
+    } else {
+      drawText('  ' + MENU_ITEMS[i].name, 10, y, COL.mid);
+    }
+  }
+  drawText('A/C MOVE  B OK', 10, 104, COL.mid);
+}
+
+// ─── Persistence ───
+function savePet() {
+  try { localStorage.setItem('clawdgotchi', JSON.stringify(pet)); } catch(e) {}
+}
+function loadPet() {
+  try {
+    const d = localStorage.getItem('clawdgotchi');
+    return d ? JSON.parse(d) : null;
+  } catch(e) { return null; }
+}
+
+function resetPet() {
+  localStorage.removeItem('clawdgotchi');
+  pet = {
+    name: 'Clawd', hunger: 80, happiness: 80, energy: 80, hygiene: 80,
+    discipline: 50, age: 0, weight: 5, alive: true, sleeping: false,
+    sick: false, lightOn: true, poopCount: 0, lastTick: Date.now(),
+    born: Date.now(), evolutionStage: 0, hatched: false, hatchTimer: 0,
+  };
+  poops = [];
+  currentView = 'main';
+  menuIndex = 0;
+  savePet();
+}
+
+// ─── Button handlers ───
+document.getElementById('btnA').addEventListener('click', () => {
+  if (currentView === 'game' && gameState) {
+    gameState.px = Math.max(8, gameState.px - 8);
+    return;
+  }
+  if (currentView === 'menu') {
+    menuIndex = (menuIndex - 1 + MENU_ITEMS.length) % MENU_ITEMS.length;
+    return;
+  }
+  // Main view: cycle menu
+  menuIndex = (menuIndex + 1) % MENU_ITEMS.length;
+});
+
+document.getElementById('btnB').addEventListener('click', () => {
+  if (!pet.hatched) {
+    pet.hatchTimer += 10;
+    if (pet.hatchTimer >= 50) {
+      pet.hatched = true;
+      pet.evolutionStage = 1;
+      pet.born = Date.now();
+      pet.lastTick = Date.now();
+      showFloating('HELLO!');
+      savePet();
+    }
+    return;
+  }
+
+  if (!pet.alive) {
+    resetPet();
+    return;
+  }
+
+  if (currentView === 'game' && gameState) {
+    // Check hit
+    for (const t of gameState.targets) {
+      if (!t.alive) continue;
+      if (Math.abs(t.x - gameState.px) < 10 && t.y > 20) {
+        t.alive = false;
+        gameState.score++;
+      }
+    }
+    return;
+  }
+
+  if (currentView === 'stats') {
+    currentView = 'main';
+    return;
+  }
+
+  // Execute menu action
+  const actions = [feedPet, toggleLight, playWithPet, cleanPet,
+    () => { currentView = 'stats'; },
+    disciplinePet, healPet];
+  actions[menuIndex]();
+});
+
+document.getElementById('btnC').addEventListener('click', () => {
+  if (currentView === 'game' && gameState) {
+    gameState.px = Math.min(120, gameState.px + 8);
+    return;
+  }
+  if (currentView !== 'main') {
+    currentView = 'main';
+    return;
+  }
+  // Main view: cycle menu backwards
+  menuIndex = (menuIndex - 1 + MENU_ITEMS.length) % MENU_ITEMS.length;
+});
+
+// Keyboard support
+document.addEventListener('keydown', (e) => {
+  switch(e.key) {
+    case 'a': case 'A': case 'ArrowLeft':
+      document.getElementById('btnA').click(); break;
+    case 's': case 'S': case 'Enter':
+      document.getElementById('btnB').click(); break;
+    case 'd': case 'D': case 'ArrowRight':
+      document.getElementById('btnC').click(); break;
+  }
+});
+
+// ─── Stars background ───
+const starsEl = document.getElementById('stars');
+for (let i = 0; i < 50; i++) {
+  const star = document.createElement('div');
+  star.className = 'star';
+  star.style.left = Math.random() * 100 + '%';
+  star.style.top = Math.random() * 100 + '%';
+  star.style.width = star.style.height = (1 + Math.random() * 2) + 'px';
+  star.style.animationDelay = Math.random() * 2 + 's';
+  starsEl.appendChild(star);
+}
+
+// ─── Main loop ───
+let tickCounter = 0;
+function loop() {
+  animTick++;
+
+  // Anim frame toggle every 30 ticks
+  if (animTick % 30 === 0) animFrame++;
+
+  // Game update
+  if (currentView === 'game') updateGame();
+
+  // Sim tick every 60 frames (~1s)
+  tickCounter++;
+  if (tickCounter >= 60) {
+    tickCounter = 0;
+    tick();
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// Init
+if (!pet.hatched && pet.hatchTimer >= 50) pet.hatched = true;
+loop();
+</script>
+</body>
+</html>
